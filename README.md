@@ -18,7 +18,7 @@ RiskGraph is a research prototype for transaction fraud-risk scoring and evidenc
 
 On the recorded chronological IEEE-CIS experiment, a 95:5 LightGBM–Temporal GraphSAGE score achieved **0.902678 test ROC-AUC** and **0.551830 test PR-AUC**. The application prototype exposes scoring and investigation operations through FastAPI and a six-page Streamlit dashboard.
 
-> **Responsible use:** A model score or shared graph fingerprint is not proof of fraud. The workflow keeps `fraud_confirmed = false` and requires human review. This is an experimental research prototype, not a production-certified financial decision system.
+This is an experimental research prototype, not a production-certified financial decision system.
 
 ## Project summary
 
