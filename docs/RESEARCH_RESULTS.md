@@ -2,6 +2,8 @@
 
 ## Dataset and split
 
+The experiment uses the IEEE-CIS Fraud Detection competition dataset.
+
 | Partition | Rows |
 |---|---:|
 | Train | 413,378 |
@@ -9,42 +11,56 @@
 | Test | 88,581 |
 | Total | 590,540 |
 
-The test partition contains 3,083 fraud positives and 85,498 non-fraud rows (3.4804% prevalence). A majority-class classifier would reach approximately 96.5196% accuracy.
+The chronological split is used to reduce temporal leakage. The test
+partition contains 3,083 fraud positives and 85,498 non-fraud rows
+(3.4804% prevalence).
 
-## Ranking metrics
+## Model configuration
+
+- LightGBM: 459 tabular features.
+- Temporal GraphSAGE: 120 numerical and 49 categorical graph features.
+- Graph: 590,540 transaction nodes.
+- Neighbour matrix: nine slots per node.
+- Hybrid weights: 0.95 LightGBM and 0.05 GraphSAGE.
+- Hybrid threshold selection: validation PR-AUC.
+- GraphSAGE selected epoch: 5.
+
+## Held-out test ranking metrics
 
 | Model | ROC-AUC | PR-AUC |
 |---|---:|---:|
-| LightGBM | 0.895547 | 0.539822 |
-| Temporal GraphSAGE | 0.872680 | 0.420209 |
-| Hybrid (95:5) | **0.902678** | **0.551830** |
+| LightGBM | 0.895362 | 0.542560 |
+| Temporal GraphSAGE | 0.869239 | 0.398441 |
+| **Hybrid (95:5)** | **0.903417** | **0.555157** |
 
-The hybrid improves over LightGBM by +0.007131 ROC-AUC and +0.012008 PR-AUC on this test split. These are descriptive results; statistical significance is not established.
+The hybrid improves over LightGBM by +0.008055 ROC-AUC and +0.012597
+PR-AUC on this test partition. Statistical significance and external
+generalization have not been established.
 
-## Frozen-threshold metrics
+## Validation-selected operating thresholds and test metrics
 
-The hybrid threshold was selected using validation data and held fixed at 0.1473770378229388.
+Thresholds were selected using validation data and then applied to
+the held-out test partition.
 
-| Model | Accuracy | Precision | Recall | F1 | TP | FP | TN | FN |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| LightGBM | 97.280% | 65.487% | 46.221% | 0.54193 | 1,425 | 751 | 84,747 | 1,658 |
-| GraphSAGE | 49.051% | 6.050% | 93.870% | 0.11367 | 2,894 | 44,942 | 40,556 | 189 |
-| Hybrid | 97.168% | 61.958% | 48.232% | 0.54240 | 1,487 | 913 | 84,585 | 1,596 |
+| Model | Threshold | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| LightGBM | 0.1348988912 | 0.647268 | 0.472592 | 0.546307 |
+| Temporal GraphSAGE | 0.9145792723 | 0.392835 | 0.416153 | 0.404158 |
+| Hybrid | 0.1600046955 | 0.637991 | 0.473889 | 0.543830 |
 
-Hybrid balanced accuracy: 73.582%.
+### Confusion matrices
 
-## Calibration
+Counts use actual-class rows and predicted-class columns.
 
-| Model | Brier score | ECE |
-|---|---:|---:|
-| LightGBM | 0.02255 | 0.01684 |
-| Hybrid | 0.02189 | 0.00668 |
-
-Lower is better for both diagnostics. These scores do not establish calibration under distribution shift.
+| Model | TP | FP | TN | FN |
+|---|---:|---:|---:|---:|
+| LightGBM | 1,457 | 794 | 84,704 | 1,626 |
+| Temporal GraphSAGE | 1,283 | 1,983 | 83,515 | 1,800 |
+| Hybrid | 1,461 | 829 | 84,669 | 1,622 |
 
 ## RAG retrieval
 
-20 knowledge chunks, 384-dimensional vectors.
+The knowledge base contains 20 chunks with 384-dimensional vectors.
 
 | Metric | Result |
 |---|---:|
@@ -54,33 +70,34 @@ Lower is better for both diagnostics. These scores do not establish calibration 
 | Hit@3 | 0.9167 |
 | Hit@5 | 1.0000 |
 
-Retrieval similarity is a relevance indicator, not a confidence probability or transaction-specific proof.
+Retrieval similarity measures contextual relevance. It is not a probability,
+a confirmed transaction attribute, or proof of fraud.
 
-## Five selected demonstration cases
+## Investigation workflow
 
-| Case | Node | Hybrid score | Indexed historical matches | RAG sources |
-|---|---:|---:|---:|---:|
-| RISKGRAPH-0001 | 553439 | 0.9999890647 | 6 | 6 |
-| RISKGRAPH-0002 | 553441 | 0.9999864523 | 5 | 6 |
-| RISKGRAPH-0003 | 553431 | 0.9999838423 | 5 | 6 |
-| RISKGRAPH-0004 | 569658 | 0.9999724205 | 5 | 6 |
-| RISKGRAPH-0005 | 505819 | 0.9999706486 | 7 | 6 |
-
-These are selected high-scoring cases, not a representative sample. All five completed four workflow stages; all retained `fraud_confirmed=false` and `human_review_required=true`.
+Five demonstration cases are registered. The four-stage LangGraph
+workflow performs risk assessment, graph investigation, RAG retrieval,
+and investigation coordination. All cases retain
+`fraud_confirmed=false` and `human_review_required=true`.
 
 ## Engineering verification
 
 | Test | Result |
 |---|---:|
-| Prediction parity on selected nodes | 5/5 |
-| End-to-end agent investigations | 5/5 |
-| FastAPI in-process regression | 10/10 |
-| Fresh-process API and investigation tests | 7/7 |
-| Dashboard/API integration checks | 5/5 |
-| Streamlit AppTest initial render | 0 exceptions |
+| Fresh-process backend validation | 7/7 passed |
+| Full application integration | 15/15 passed |
+| Dashboard initial render | 0 exceptions |
+| Six dashboard pages | Rendered without exceptions |
+| Prediction response adapter | Passed |
+| Human-review safeguards | Passed |
 
-These are recorded Kaggle workspace results, not independent third-party reproduction, security audit, or production load testing.
+These are recorded Kaggle workspace results, not an independent
+third-party reproduction, security audit, or production load test.
 
 ## Interpretation limits
 
-Only one chronological partition and one competition dataset were evaluated. No external validation, cross-institution evaluation, statistical significance test, or long-term drift study is claimed. Graph links are bounded sampled fingerprints; RAG is contextual guidance; neither proves fraud.
+Only one chronological split and one competition dataset were evaluated.
+External validation, cross-institution evaluation, statistical significance,
+and long-term drift monitoring are not claimed. Graph links are bounded
+historical fingerprints. RAG provides contextual guidance. Neither proves
+fraud. Calibration metrics were not recomputed for this latest run.

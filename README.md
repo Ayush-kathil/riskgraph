@@ -16,7 +16,7 @@
 
 RiskGraph is a research prototype for transaction fraud-risk scoring and evidence-oriented investigation. It combines a tabular gradient-boosted model with a temporal graph neural network, retrieves investigation guidance from a compact domain knowledge base, and coordinates four deterministic investigation agents through LangGraph.
 
-On the recorded chronological IEEE-CIS experiment, a 95:5 LightGBM–Temporal GraphSAGE score achieved **0.902678 test ROC-AUC** and **0.551830 test PR-AUC**. The application prototype exposes scoring and investigation operations through FastAPI and a six-page Streamlit dashboard.
+On the latest recorded chronological IEEE-CIS experiment, the 95:5 LightGBM–Temporal GraphSAGE hybrid achieved **0.903417 test ROC-AUC** and **0.555157 test PR-AUC**. The application prototype exposes scoring and evidence-oriented investigation operations through FastAPI and a six-page Streamlit dashboard.
 
 This is an experimental research prototype, not a production-certified financial decision system.
 
@@ -29,14 +29,14 @@ This is an experimental research prototype, not a production-certified financial
 | LightGBM features | 459 (410 numeric, 49 categorical) |
 | Graph inputs | 120 numeric + 49 categorical |
 | Hybrid weights | 95% LightGBM + 5% Temporal GraphSAGE |
-| Hybrid ROC-AUC / PR-AUC | **0.902678 / 0.551830** |
-| Hybrid F1 at validation threshold | **0.54240** |
+| Hybrid ROC-AUC / PR-AUC | **0.903417 / 0.555157** |
+| Hybrid test F1 at validation-selected threshold | **0.543830** |
 | RAG knowledge base | 20 chunks · 384-dimensional vectors |
 | Investigation workflow | 4 LangGraph nodes |
 | Demonstration cases | 5 selected high-scoring cases |
 | API regression | 10/10 passed |
 | Fresh-process API tests | 7/7 passed |
-| Dashboard integration checks | 5/5 passed |
+| Dashboard integration checks | 15/15 passed |
 
 ## Research question and contributions
 
@@ -102,58 +102,40 @@ The tabular model uses 459 features. GraphSAGE uses 120 numerical and 49 categor
 
 | Model | Test ROC-AUC | Test PR-AUC |
 |---|---:|---:|
-| LightGBM | 0.895547 | 0.539822 |
-| Temporal GraphSAGE | 0.872680 | 0.420209 |
-| **Hybrid (95:5)** | **0.902678** | **0.551830** |
+| LightGBM | 0.895362 | 0.542560 |
+| Temporal GraphSAGE | 0.869239 | 0.398441 |
+| **Hybrid (95:5)** | **0.903417** | **0.555157** |
 
-![ROC and PR metrics](docs/figures/model_ranking_metrics.svg)
+The hybrid exceeds LightGBM by +0.008055 ROC-AUC and +0.012597 PR-AUC
+on this chronological held-out test partition. This is a result from one
+competition dataset and one temporal split, not proof of generalization.
 
-The saved full evaluation plots are also included when the Kaggle export cell copies the evaluation directory:
+### Validation-selected operating thresholds
 
-- [ROC curve](evaluation/roc_curve.png)
-- [Precision–Recall curve](evaluation/precision_recall_curve.png)
-- [Calibration curve](evaluation/calibration_curve.png)
+Each model's threshold was selected using validation data. The following
+precision, recall, F1, and confusion counts are reported on the held-out
+test partition.
 
-The hybrid gain over LightGBM is +0.007131 ROC-AUC and +0.012008 PR-AUC on this test split. This is an incremental result for this experiment, not evidence of generalization to new institutions or periods.
-
-### Threshold metrics
-
-Frozen validation-selected hybrid threshold: **0.1473770378229388**.
-
-| Model | Accuracy | Precision | Recall | F1 | Balanced accuracy |
-|---|---:|---:|---:|---:|---:|
-| LightGBM | 97.280% | 65.487% | 46.221% | 0.54193 | — |
-| Temporal GraphSAGE | 49.051% | 6.050% | 93.870% | 0.11367 | — |
-| **Hybrid** | **97.168%** | **61.958%** | **48.232%** | **0.54240** | **73.582%** |
-
-![Threshold metrics](docs/figures/operating_metrics.svg)
-
-Hybrid F1 is marginally higher than LightGBM's, with higher recall but lower precision. GraphSAGE has high recall and a very large false-alert count at this threshold.
-
-### Confusion matrices
-
-Counts use actual-class rows and predicted-class columns.
-
-![Confusion matrices](docs/figures/confusion_matrices.svg)
+| Model | Threshold | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| LightGBM | 0.134899 | 0.647268 | 0.472592 | 0.546307 |
+| Temporal GraphSAGE | 0.914579 | 0.392835 | 0.416153 | 0.404158 |
+| **Hybrid** | **0.160005** | **0.637991** | **0.473889** | **0.543830** |
 
 | Model | TP | FP | TN | FN |
 |---|---:|---:|---:|---:|
-| LightGBM | 1,425 | 751 | 84,747 | 1,658 |
-| GraphSAGE | 2,894 | 44,942 | 40,556 | 189 |
-| Hybrid | 1,487 | 913 | 84,585 | 1,596 |
+| LightGBM | 1,457 | 794 | 84,704 | 1,626 |
+| Temporal GraphSAGE | 1,283 | 1,983 | 83,515 | 1,800 |
+| Hybrid | 1,461 | 829 | 84,669 | 1,622 |
 
-### Calibration
-
-| Model | Brier | ECE |
-|---|---:|---:|
-| LightGBM | 0.02255 | 0.01684 |
-| Hybrid | 0.02189 | 0.00668 |
-
-![Calibration diagnostics](docs/figures/calibration_metrics.svg)
-
-Lower is better for both diagnostics. Calibration under distribution shift is not established.
+The hybrid uses a 95% LightGBM and 5% GraphSAGE weighted score.
+Its threshold was selected on validation data using the hybrid
+validation PR-AUC. Thresholded metrics are operating-point results;
+ROC-AUC and PR-AUC measure ranking performance.
 
 ### RAG retrieval
+
+The knowledge base contains 20 chunks with 384-dimensional vectors.
 
 | Metric | Result |
 |---|---:|
@@ -163,9 +145,23 @@ Lower is better for both diagnostics. Calibration under distribution shift is no
 | Hit@3 | 0.9167 |
 | Hit@5 | 1.0000 |
 
-![RAG metrics](docs/figures/rag_metrics.svg)
+Retrieval similarity indicates relevance, not transaction-specific proof
+or a fraud probability.
 
-Retrieval uses 20 chunks with 384-dimensional embeddings. Similarity indicates relevance, not confidence or transaction-specific proof.
+### Engineering verification
+
+| Test | Result |
+|---|---:|
+| Fresh-process backend validation | 7/7 passed |
+| Full application integration | 15/15 passed |
+| Dashboard initial render | 0 exceptions |
+| Dashboard page navigation checks | 6/6 rendered without exceptions |
+| Prediction response adapter | Passed |
+| Human-review safeguards | Passed |
+
+Calibration metrics were not recomputed for this latest experiment and
+are therefore not reported as current results.
+
 
 ## Five selected investigations
 
@@ -292,7 +288,7 @@ Do not commit or redistribute the competition CSVs outside the applicable terms.
 | FastAPI in-process regression | 10/10 |
 | Fresh-process API and investigation tests | 7/7 |
 | Dashboard/API integration checks | 5/5 |
-| Streamlit AppTest initial render | 0 exceptions |
+| Streamlit six-page AppTest | 0 exceptions |
 
 These are recorded Kaggle workspace results, not external reproduction, production load testing, or a security audit. See [Reproducibility](docs/REPRODUCIBILITY.md) and [Research Results](docs/RESEARCH_RESULTS.md).
 

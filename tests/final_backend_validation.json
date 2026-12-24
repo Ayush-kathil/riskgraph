@@ -1,0 +1,82 @@
+{
+    "project": "RiskGraph",
+    "api_url": "http://127.0.0.1:47397",
+    "tests": [
+        {
+            "test": "Independent FastAPI startup",
+            "passed": true,
+            "detail": {
+                "status": "healthy",
+                "service": "RiskGraph API",
+                "version": "1.0.0",
+                "model_service_loaded": true,
+                "agents_loaded": true,
+                "workflow_loaded": true,
+                "registered_cases": 5
+            }
+        },
+        {
+            "test": "Model information endpoint",
+            "passed": true,
+            "detail": 200
+        },
+        {
+            "test": "Five-case registry",
+            "passed": true,
+            "detail": "Cases: 5"
+        },
+        {
+            "test": "Independent hybrid prediction",
+            "passed": true,
+            "detail": {
+                "HTTP": 200,
+                "scores": {
+                    "lightgbm": 0.9999899755793016,
+                    "graphsage": 0.9999995231628418,
+                    "hybrid": 0.9999904551936527
+                }
+            }
+        },
+        {
+            "test": "Fraud confirmation safeguard",
+            "passed": true,
+            "detail": null
+        },
+        {
+            "test": "Independent LangGraph investigation",
+            "passed": true,
+            "detail": {
+                "HTTP": 200,
+                "audit_stages": 4,
+                "response_keys": [
+                    "case_id",
+                    "final_report",
+                    "graph_investigation",
+                    "rag_retrieval",
+                    "risk_assessment",
+                    "audit_trail",
+                    "evidence",
+                    "findings",
+                    "fraud_confirmed",
+                    "human_review_required"
+                ]
+            }
+        },
+        {
+            "test": "Investigation report retrieval",
+            "passed": true,
+            "detail": {
+                "HTTP": 200,
+                "keys": [
+                    "case_id",
+                    "report_type",
+                    "report",
+                    "fraud_confirmed"
+                ]
+            }
+        }
+    ],
+    "passed": 7,
+    "total": 7,
+    "all_passed": true
+}

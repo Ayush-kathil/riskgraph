@@ -23,7 +23,7 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CASE_DIR = BASE_DIR / "artifacts" / "cases"
+CASE_DIR = BASE_DIR / "RiskGraph_Cases"
 
 
 # ============================================================
@@ -31,9 +31,15 @@ CASE_DIR = BASE_DIR / "artifacts" / "cases"
 # FASTAPI CLIENT
 # ============================================================
 
-API_BASE_URL = os.getenv(
-    "RISKGRAPH_API_URL",
-    "http://127.0.0.1:8000"
+try:
+    _streamlit_secret_api_url = st.secrets.get("RISKGRAPH_API_URL", "")
+except Exception:
+    _streamlit_secret_api_url = ""
+
+API_BASE_URL = (
+    os.getenv("RISKGRAPH_API_URL")
+    or _streamlit_secret_api_url
+    or "http://127.0.0.1:8000"
 ).rstrip("/")
 
 
@@ -92,12 +98,107 @@ def api_get_json(endpoint, timeout=20):
 
 def api_post_json(endpoint, payload, timeout=60):
 
-    return api_request_json(
+    data, error = api_request_json(
         "POST",
         endpoint,
         payload=payload,
         timeout=timeout
     )
+
+    if error or not isinstance(data, dict):
+        return data, error
+
+    # Normalize only the prediction route.
+    if endpoint.rstrip("/") != "/predict":
+        return data, error
+
+    raw = data.get("prediction", data)
+
+    if not isinstance(raw, dict):
+        return data, error
+
+    scores = raw.get("model_scores", {})
+
+    if not isinstance(scores, dict):
+        scores = {}
+
+    lightgbm_score = scores.get(
+        "lightgbm",
+        raw.get("lightgbm_probability")
+    )
+
+    graphsage_score = scores.get(
+        "graphsage",
+        scores.get(
+            "temporal_graphsage",
+            raw.get("graphsage_probability")
+        )
+    )
+
+    hybrid_score = scores.get(
+        "hybrid",
+        raw.get(
+            "hybrid_probability",
+            raw.get("fraud_probability")
+        )
+    )
+
+    threshold = raw.get(
+        "threshold",
+        data.get("threshold")
+    )
+
+    alert_status = raw.get("alert_status")
+
+    if alert_status is None and hybrid_score is not None and threshold is not None:
+        alert_status = (
+            "above_threshold"
+            if float(hybrid_score) >= float(threshold)
+            else "below_threshold"
+        )
+
+    risk_level = raw.get("risk_level")
+
+    if risk_level is None:
+        risk_level = (
+            "High"
+            if alert_status == "above_threshold"
+            else "Low"
+        )
+
+    normalized = dict(raw)
+
+    normalized.update({
+
+        "node_id": data.get(
+            "node_id",
+            raw.get(
+                "node_id",
+                (payload or {}).get("node_id")
+            )
+        ),
+
+        "lightgbm_probability": lightgbm_score,
+        "graphsage_probability": graphsage_score,
+        "hybrid_probability": hybrid_score,
+        "fraud_probability": hybrid_score,
+
+        "threshold": threshold,
+        "alert_status": alert_status,
+        "risk_level": risk_level,
+
+        "fraud_confirmed": data.get(
+            "fraud_confirmed",
+            raw.get("fraud_confirmed", False)
+        ),
+
+        "human_review_required": data.get(
+            "human_review_required",
+            raw.get("human_review_required", True)
+        )
+    })
+
+    return normalized, None
 
 
 def api_probability(value):
@@ -1679,6 +1780,118 @@ def riskgraph_safe_style(data):
     return styled
 
 
+
+# ============================================================
+# SAFE DATAFRAME STYLING — CELL 78B
+# ============================================================
+
+def riskgraph_safe_style(data):
+
+    styled = data.style
+
+    numeric_columns = data.select_dtypes(
+        include="number"
+    ).columns.tolist()
+
+    valid_numeric_columns = [
+        column
+        for column in numeric_columns
+        if data[column].notna().any()
+    ]
+
+    if valid_numeric_columns:
+
+        styled = styled.background_gradient(
+            subset=valid_numeric_columns
+        )
+
+    return styled
+
+
+
+# ============================================================
+# SAFE DATAFRAME STYLING — CELL 78B
+# ============================================================
+
+def riskgraph_safe_style(data):
+
+    styled = data.style
+
+    numeric_columns = data.select_dtypes(
+        include="number"
+    ).columns.tolist()
+
+    valid_numeric_columns = [
+        column
+        for column in numeric_columns
+        if data[column].notna().any()
+    ]
+
+    if valid_numeric_columns:
+
+        styled = styled.background_gradient(
+            subset=valid_numeric_columns
+        )
+
+    return styled
+
+
+
+# ============================================================
+# SAFE DATAFRAME STYLING — CELL 78B
+# ============================================================
+
+def riskgraph_safe_style(data):
+
+    styled = data.style
+
+    numeric_columns = data.select_dtypes(
+        include="number"
+    ).columns.tolist()
+
+    valid_numeric_columns = [
+        column
+        for column in numeric_columns
+        if data[column].notna().any()
+    ]
+
+    if valid_numeric_columns:
+
+        styled = styled.background_gradient(
+            subset=valid_numeric_columns
+        )
+
+    return styled
+
+
+
+# ============================================================
+# SAFE DATAFRAME STYLING — CELL 78B
+# ============================================================
+
+def riskgraph_safe_style(data):
+
+    styled = data.style
+
+    numeric_columns = data.select_dtypes(
+        include="number"
+    ).columns.tolist()
+
+    valid_numeric_columns = [
+        column
+        for column in numeric_columns
+        if data[column].notna().any()
+    ]
+
+    if valid_numeric_columns:
+
+        styled = styled.background_gradient(
+            subset=valid_numeric_columns
+        )
+
+    return styled
+
+
 if page == "Overview":
 
     c1, c2, c3, c4 = st.columns(4)
@@ -1700,7 +1913,7 @@ if page == "Overview":
     with c3:
         metric_card(
             "Hybrid PR-AUC",
-            "0.55183",
+            "0.555157",
             "Independent test set"
         )
 
@@ -1729,14 +1942,14 @@ if page == "Overview":
                 "Hybrid"
             ],
             "ROC-AUC": [
-                0.89555,
-                0.87268,
-                0.90268
+                0.895362,
+                0.869239,
+                0.903417
             ],
             "PR-AUC": [
-                0.53982,
-                0.42021,
-                0.55183
+                0.542560,
+                0.398441,
+                0.555157
             ]
         })
 
@@ -1776,7 +1989,7 @@ if page == "Overview":
 
         metric_card(
             "ROC-AUC",
-            "0.90268",
+            "0.903417",
             "Hybrid model"
         )
 
@@ -1784,7 +1997,7 @@ if page == "Overview":
 
         metric_card(
             "PR-AUC",
-            "0.55183",
+            "0.555157",
             "Hybrid model"
         )
 
@@ -1950,29 +2163,29 @@ elif page == "Model Performance":
             "Hybrid"
         ],
         "ROC-AUC": [
-            0.89555,
-            0.87268,
-            0.90268
+            0.895362,
+            0.869239,
+            0.903417
         ],
         "PR-AUC": [
-            0.53982,
-            0.42021,
-            0.55183
+            0.542560,
+            0.398441,
+            0.555157
         ],
         "Precision": [
-            0.63291,
-            0.41367,
-            0.61958
+            0.647268,
+            0.392835,
+            0.637991
         ],
         "Recall": [
-            0.47032,
-            0.41810,
-            0.48232
+            0.472592,
+            0.416153,
+            0.473889
         ],
         "F1": [
-            0.53964,
-            0.41587,
-            0.54240
+            0.546307,
+            0.404158,
+            0.543830
         ]
     })
 
