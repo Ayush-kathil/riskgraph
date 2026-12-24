@@ -39,11 +39,18 @@ except Exception:
 API_BASE_URL = (
     os.getenv("RISKGRAPH_API_URL")
     or _streamlit_secret_api_url
-    or "http://127.0.0.1:8000"
+    or ""
 ).rstrip("/")
 
 
+
+DEMO_DIR = Path(__file__).resolve().parent / "demo_data"
+DEMO_MODE = not bool(API_BASE_URL)
+
 def api_request_json(method, endpoint, payload=None, timeout=30):
+
+    if not API_BASE_URL:
+        return None, "Live backend is not configured. Public demo mode is active."
 
     url = f"{API_BASE_URL}{endpoint}"
 
@@ -2258,44 +2265,95 @@ elif page == "Model Performance":
 
 elif page == "Transaction Explorer":
 
-    df = pd.DataFrame({
-        "Node ID": [
-            553439,
-            553441,
-            553431,
-            569658,
-            505819
-        ],
-        "GraphSAGE Probability": [
-            1.000000,
-            1.000000,
-            0.999999,
-            1.000000,
-            0.999976
-        ],
-        "Risk level": [
-            "High", "High", "High", "High", "High"
-        ]
-    })
+    if DEMO_MODE:
+
+        demo_transactions = load_csv(
+            DEMO_DIR / "transactions.csv"
+        )
+
+        required_columns = {
+            "Transaction reference",
+            "Illustrative risk score",
+            "Illustrative risk tier"
+        }
+
+        if demo_transactions.empty or not required_columns.issubset(
+            demo_transactions.columns
+        ):
+            st.error("Synthetic demonstration transaction data is unavailable.")
+            st.stop()
+
+        df = pd.DataFrame({
+            "Transaction reference": demo_transactions[
+                "Transaction reference"
+            ],
+            "Illustrative risk score": pd.to_numeric(
+                demo_transactions["Illustrative risk score"],
+                errors="coerce"
+            ),
+            "Risk level": demo_transactions[
+                "Illustrative risk tier"
+            ],
+            "Record type": demo_transactions.get(
+                "Record type",
+                "Synthetic demonstration"
+            )
+        })
+
+        record_id_col = "Transaction reference"
+        record_score_col = "Illustrative risk score"
+
+    else:
+
+        df = pd.DataFrame({
+            "Node ID": [
+                553439,
+                553441,
+                553431,
+                569658,
+                505819
+            ],
+            "GraphSAGE Probability": [
+                1.000000,
+                1.000000,
+                0.999999,
+                1.000000,
+                0.999976
+            ],
+            "Risk level": [
+                "High", "High", "High", "High", "High"
+            ]
+        })
+
+        record_id_col = "Node ID"
+        record_score_col = "GraphSAGE Probability"
 
     heading(
         "Transaction records",
-        "Previously evaluated high-risk transactions."
+        (
+            "Synthetic demonstration transactions."
+            if DEMO_MODE
+            else "Previously evaluated high-risk transactions."
+        )
     )
 
     search = st.text_input(
-        "Search transaction ID",
-        placeholder="Enter a transaction node ID"
+        (
+            "Search transaction reference"
+            if DEMO_MODE
+            else "Search transaction ID"
+        ),
+        placeholder="Enter a transaction reference or node ID"
     )
 
     filtered = df.copy()
 
     if search:
-
         filtered = filtered[
-            filtered["Node ID"].astype(str).str.contains(
+            filtered[record_id_col].astype(str).str.contains(
                 search,
-                regex=False
+                regex=False,
+                case=False
             )
         ]
 
@@ -2309,156 +2367,180 @@ elif page == "Transaction Explorer":
 
         selected = st.selectbox(
             "Select transaction",
-            filtered["Node ID"].tolist()
+            filtered[record_id_col].tolist()
         )
 
         record = df[
-            df["Node ID"] == selected
+            df[record_id_col].astype(str) == str(selected)
         ].iloc[0]
 
         a, b = st.columns(2)
 
         with a:
-
             metric_card(
-                "Node ID",
+                (
+                    "Transaction reference"
+                    if DEMO_MODE
+                    else "Node ID"
+                ),
                 str(selected),
-                "Historical dataset record"
+                (
+                    "Synthetic demonstration record"
+                    if DEMO_MODE
+                    else "Historical dataset record"
+                )
             )
 
         with b:
-
             metric_card(
-                "GraphSAGE probability",
-                f'{record["GraphSAGE Probability"]:.6f}',
-                "Saved model prediction"
+                (
+                    "Illustrative risk score"
+                    if DEMO_MODE
+                    else "GraphSAGE probability"
+                ),
+                f"{record[record_score_col]:.6f}",
+                (
+                    "Synthetic example; not a model prediction"
+                    if DEMO_MODE
+                    else "Saved model prediction"
+                )
             )
 
         st.download_button(
             "Export displayed records",
             data=filtered.to_csv(index=False),
-            file_name="riskgraph_transactions.csv",
+            file_name=(
+                "riskgraph_synthetic_demo_transactions.csv"
+                if DEMO_MODE
+                else "riskgraph_transactions.csv"
+            ),
             mime="text/csv"
         )
 
+    else:
+        st.info("No matching transaction records found.")
+
     st.markdown("<br>", unsafe_allow_html=True)
 
-    heading(
-        "Live hybrid inference",
-        "Run the trained LightGBM + Temporal GraphSAGE ensemble "
-        "through the RiskGraph API."
-    )
-
-    node_input = st.number_input(
-        "Transaction node ID",
-        min_value=501959,
-        max_value=590539,
-        value=553439,
-        step=1,
-        key="riskgraph_live_node_input"
-    )
-
-    if st.button(
-        "Run live prediction",
-        key="riskgraph_run_live_prediction"
-    ):
-
-        with st.spinner("Running hybrid inference..."):
-
-            prediction, prediction_error = api_post_json(
-                "/predict",
-                {"node_id": int(node_input)}
-            )
-
-        if prediction_error:
-
-            st.error(prediction_error)
-
-        elif prediction:
-
-            st.session_state[
-                "riskgraph_live_prediction_result"
-            ] = prediction
-
-    live_prediction = st.session_state.get(
-        "riskgraph_live_prediction_result"
-    )
-
-    if (
-        isinstance(live_prediction, dict)
-        and live_prediction.get("node_id") == int(node_input)
-    ):
-
-        st.markdown("<br>", unsafe_allow_html=True)
-
-        p1, p2, p3 = st.columns(3)
-
-        with p1:
-            metric_card(
-                "Hybrid probability",
-                api_probability(
-                    live_prediction.get("hybrid_probability")
-                ),
-                "Live ensemble risk estimate"
-            )
-
-        with p2:
-            metric_card(
-                "LightGBM probability",
-                api_probability(
-                    live_prediction.get("lightgbm_probability")
-                ),
-                "Gradient boosting model"
-            )
-
-        with p3:
-            metric_card(
-                "GraphSAGE probability",
-                api_probability(
-                    live_prediction.get("graphsage_probability")
-                ),
-                "Temporal graph model"
-            )
-
-        risk_level = live_prediction.get(
-            "risk_level", "Unknown"
+    if API_BASE_URL:
+        heading(
+            "Live hybrid inference",
+            "Run the trained LightGBM + Temporal GraphSAGE ensemble "
+            "through the RiskGraph API."
         )
 
-        alert_status = live_prediction.get(
-            "alert_status", "Unknown"
+        node_input = st.number_input(
+            "Transaction node ID",
+            min_value=501959,
+            max_value=590539,
+            value=553439,
+            step=1,
+            key="riskgraph_live_node_input"
         )
 
-        st.markdown(
-            f"**Risk level:** {risk_level} "
-            f"&nbsp;&nbsp; | &nbsp;&nbsp; "
-            f"**Alert:** {alert_status}"
-            ,
-            unsafe_allow_html=True
+        if st.button(
+            "Run live prediction",
+            key="riskgraph_run_live_prediction"
+        ):
+
+            with st.spinner("Running hybrid inference..."):
+
+                prediction, prediction_error = api_post_json(
+                    "/predict",
+                    {"node_id": int(node_input)}
+                )
+
+            if prediction_error:
+
+                st.error(prediction_error)
+
+            elif prediction:
+
+                st.session_state[
+                    "riskgraph_live_prediction_result"
+                ] = prediction
+
+        live_prediction = st.session_state.get(
+            "riskgraph_live_prediction_result"
         )
 
-        st.caption(
-            "Threshold: "
-            + api_probability(
-                live_prediction.get("hybrid_threshold")
+        if (
+            isinstance(live_prediction, dict)
+            and live_prediction.get("node_id") == int(node_input)
+        ):
+
+            st.markdown("<br>", unsafe_allow_html=True)
+
+            p1, p2, p3 = st.columns(3)
+
+            with p1:
+                metric_card(
+                    "Hybrid probability",
+                    api_probability(
+                        live_prediction.get("hybrid_probability")
+                    ),
+                    "Live ensemble risk estimate"
+                )
+
+            with p2:
+                metric_card(
+                    "LightGBM probability",
+                    api_probability(
+                        live_prediction.get("lightgbm_probability")
+                    ),
+                    "Gradient boosting model"
+                )
+
+            with p3:
+                metric_card(
+                    "GraphSAGE probability",
+                    api_probability(
+                        live_prediction.get("graphsage_probability")
+                    ),
+                    "Temporal graph model"
+                )
+
+            risk_level = live_prediction.get(
+                "risk_level", "Unknown"
             )
-            + " | Human review required: "
-            + str(
-                live_prediction.get(
-                    "human_review_required", False
+
+            alert_status = live_prediction.get(
+                "alert_status", "Unknown"
+            )
+
+            st.markdown(
+                f"**Risk level:** {risk_level} "
+                f"&nbsp;&nbsp; | &nbsp;&nbsp; "
+                f"**Alert:** {alert_status}"
+                ,
+                unsafe_allow_html=True
+            )
+
+            st.caption(
+                "Threshold: "
+                + api_probability(
+                    live_prediction.get("hybrid_threshold")
+                )
+                + " | Human review required: "
+                + str(
+                    live_prediction.get(
+                        "human_review_required", False
+                    )
                 )
             )
-        )
 
-        st.warning(
-            live_prediction.get(
-                "disclaimer",
-                "Model-generated risk estimate. "
-                "A prediction is not confirmation of fraud."
+            st.warning(
+                live_prediction.get(
+                    "disclaimer",
+                    "Model-generated risk estimate. "
+                    "A prediction is not confirmation of fraud."
+                )
             )
-        )
 
-        with st.expander("Prediction response details"):
-            st.json(live_prediction)
+            with st.expander("Prediction response details"):
+                st.json(live_prediction)
+    else:
+        st.info("Live hybrid inference is disabled in public demo mode. No hosted RiskGraph API is connected.")
 
 
 

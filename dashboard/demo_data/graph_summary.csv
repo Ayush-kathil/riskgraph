@@ -1,0 +1,5 @@
+Case reference,Transaction reference,Indexed neighbours,Matched neighbours,Card relationships,Device relationships,Address relationships,Multi-entity neighbours
+DEMO-CASE-001,DEMO-TXN-001,6,3,1,2,0,1
+DEMO-CASE-002,DEMO-TXN-002,5,2,1,1,0,0
+DEMO-CASE-003,DEMO-TXN-003,8,4,2,1,1,2
+DEMO-CASE-004,DEMO-TXN-004,4,1,0,1,0,0
