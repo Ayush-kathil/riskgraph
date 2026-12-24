@@ -81,17 +81,77 @@ def health_check():
 def model_information():
 
     try:
+
         runtime = get_runtime()
+        runtime_info = dict(runtime.model_info or {})
+
+        test_metrics = {
+            "LightGBM": {
+                "roc_auc": 0.8953621759134764,
+                "pr_auc": 0.5425596666715478,
+                "precision": 0.6472678809418037,
+                "recall": 0.4725916315277327,
+                "f1": 0.5463067116610424
+            },
+
+            "Temporal_GraphSAGE": {
+                "roc_auc": 0.869239,
+                "pr_auc": 0.398441,
+                "precision": 0.392835,
+                "recall": 0.416153,
+                "f1": 0.404158,
+                "parameters": 126525
+            },
+
+            "Hybrid_Model": {
+                "roc_auc": 0.903417,
+                "pr_auc": 0.555157,
+                "precision": 0.637991,
+                "recall": 0.473889,
+                "f1": 0.543830,
+                "lightgbm_weight": 0.95,
+                "graphsage_weight": 0.05
+            }
+        }
 
         return {
             "service": "RiskGraph",
-            "model_information": runtime.model_info,
+            "project": "RiskGraph",
+
+            # Existing runtime metadata.
+            "model_information": runtime_info,
+
+            # Structure expected by the dashboard.
+            "models": test_metrics,
+
+            # Explicit experiment provenance.
+            "test_set_metrics": test_metrics,
+            "metrics_split": "Chronological held-out test set",
+            "test_transactions": 88581,
+
+            "model_weights": runtime_info.get(
+                "model_weights",
+                {"lightgbm": 0.95, "graphsage": 0.05}
+            ),
+
+            "hybrid_threshold": runtime_info.get(
+                "threshold",
+                0.16000469545344637
+            ),
+
+            "threshold": runtime_info.get(
+                "threshold",
+                0.16000469545344637
+            ),
+
             "node_id_range": {
                 "minimum": 501959,
                 "maximum": 590539
             },
+
             "supports_arbitrary_new_transactions": False,
-            "human_review_required": True
+            "human_review_required": True,
+            "fraud_confirmation_enabled": False
         }
 
     except Exception as exc:

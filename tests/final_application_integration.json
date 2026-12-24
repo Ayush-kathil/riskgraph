@@ -1,0 +1,86 @@
+{
+  "project": "RiskGraph",
+  "validation": "Full application integration",
+  "api_url": "http://127.0.0.1:38589",
+  "passed": 15,
+  "failed": 0,
+  "total": 15,
+  "results": [
+    {
+      "test": "Fresh FastAPI startup",
+      "status": "PASS",
+      "detail": "{'status': 'healthy', 'service': 'RiskGraph API', 'version': '1.0.0', 'model_service_loaded': True, 'agents_loaded': True, 'workflow_loaded': True, 'registered_cases': 5}"
+    },
+    {
+      "test": "Model-info dashboard contract",
+      "status": "PASS",
+      "detail": "{'status_code': 200, 'model_names': ['LightGBM', 'Temporal_GraphSAGE', 'Hybrid_Model']}"
+    },
+    {
+      "test": "Latest Hybrid test metrics",
+      "status": "PASS",
+      "detail": "{'ROC-AUC': 0.903417, 'PR-AUC': 0.555157}"
+    },
+    {
+      "test": "Investigation case registry",
+      "status": "PASS",
+      "detail": "HTTP 200; cases=5"
+    },
+    {
+      "test": "Live prediction and human-review safeguards",
+      "status": "PASS",
+      "detail": "{'HTTP': 200, 'scores': {'lightgbm': 0.9999899755793016, 'graphsage': 0.9999995231628418, 'hybrid': 0.9999904551936527}, 'fraud_confirmed': False, 'human_review_required': True}"
+    },
+    {
+      "test": "Four-stage investigation workflow",
+      "status": "PASS",
+      "detail": "{'HTTP': 200, 'fields_present': ['audit_trail', 'case_id', 'evidence', 'final_report', 'findings', 'fraud_confirmed', 'graph_investigation', 'human_review_required', 'rag_retrieval', 'risk_assessment'], 'fraud_confirmed': False, 'human_review_required': True}"
+    },
+    {
+      "test": "Investigation report retrieval",
+      "status": "PASS",
+      "detail": "HTTP 200"
+    },
+    {
+      "test": "Dashboard initial render",
+      "status": "PASS",
+      "detail": "No Streamlit exceptions"
+    },
+    {
+      "test": "Dashboard page: Overview",
+      "status": "PASS",
+      "detail": "No Streamlit exceptions"
+    },
+    {
+      "test": "Dashboard page: Model Performance",
+      "status": "PASS",
+      "detail": "No Streamlit exceptions"
+    },
+    {
+      "test": "Dashboard page: Transaction Explorer",
+      "status": "PASS",
+      "detail": "No Streamlit exceptions"
+    },
+    {
+      "test": "Dashboard page: Investigation Centre",
+      "status": "PASS",
+      "detail": "No Streamlit exceptions"
+    },
+    {
+      "test": "Dashboard page: Graph Intelligence",
+      "status": "PASS",
+      "detail": "No Streamlit exceptions"
+    },
+    {
+      "test": "Dashboard page: Investigation Reports",
+      "status": "PASS",
+      "detail": "No Streamlit exceptions"
+    },
+    {
+      "test": "Dashboard prediction response adapter",
+      "status": "PASS",
+      "detail": "{'model_scores': {'lightgbm': 0.91, 'graphsage': 0.88, 'hybrid': 0.909}, 'threshold': 0.160004695, 'alert_status': 'above_threshold', 'node_id': 553439, 'lightgbm_probability': 0.91, 'graphsage_probability': 0.88, 'hybrid_probability': 0.909, 'fraud_probability': 0.909, 'risk_level': 'High', 'fraud_confirmed': False, 'human_review_required': True}"
+    }
+  ],
+  "api_log": "/kaggle/working/RiskGraph_Release/tests/final_integration_api.log"
+}
