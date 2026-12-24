@@ -1,0 +1,40 @@
+{
+  "reports": [
+    {
+      "case_id": "DEMO-CASE-001",
+      "report_type": "synthetic_demonstration",
+      "risk_level": "High",
+      "summary": "Illustrative investigation report generated from synthetic demonstration data.",
+      "fraud_confirmed": false,
+      "human_review_required": true,
+      "demo_only": true
+    },
+    {
+      "case_id": "DEMO-CASE-002",
+      "report_type": "synthetic_demonstration",
+      "risk_level": "Medium",
+      "summary": "Illustrative investigation report generated from synthetic demonstration data.",
+      "fraud_confirmed": false,
+      "human_review_required": true,
+      "demo_only": true
+    },
+    {
+      "case_id": "DEMO-CASE-003",
+      "report_type": "synthetic_demonstration",
+      "risk_level": "High",
+      "summary": "Illustrative investigation report generated from synthetic demonstration data.",
+      "fraud_confirmed": false,
+      "human_review_required": true,
+      "demo_only": true
+    },
+    {
+      "case_id": "DEMO-CASE-004",
+      "report_type": "synthetic_demonstration",
+      "risk_level": "Low",
+      "summary": "Illustrative investigation report generated from synthetic demonstration data.",
+      "fraud_confirmed": false,
+      "human_review_required": true,
+      "demo_only": true
+    }
+  ]
+}

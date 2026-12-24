@@ -1,0 +1,284 @@
+[
+  {
+    "case_id": "DEMO-CASE-001",
+    "demo_only": true,
+    "final_report": {
+      "risk_level": "High",
+      "summary": "Synthetic demonstration case; not a real transaction investigation.",
+      "recommended_action": "Prioritise for human review",
+      "human_review_required": true,
+      "fraud_confirmed": false
+    },
+    "risk_assessment_result": {
+      "risk_level": "High",
+      "illustrative_risk_score": 0.91,
+      "assessment_note": "Illustrative synthetic value; not a model prediction."
+    },
+    "graph_investigation_result": {
+      "case_id": "DEMO-CASE-001",
+      "target_transaction": "DEMO-TXN-001",
+      "graph_summary": {
+        "indexed_historical_neighbours": 6,
+        "matched_historical_neighbours": 3,
+        "relationship_counts": {
+          "CARD": 1,
+          "DEVICE": 2,
+          "ADDRESS": 0
+        },
+        "connected_entity_types": [
+          "CARD",
+          "DEVICE"
+        ],
+        "multi_entity_neighbours": 1,
+        "temporal_validation_passed": true
+      },
+      "historical_neighbours": [
+        {
+          "neighbour_reference": "DEMO-TXN-001-NEIGHBOUR-1",
+          "relation_types": [
+            "CARD"
+          ],
+          "historical": true
+        },
+        {
+          "neighbour_reference": "DEMO-TXN-001-NEIGHBOUR-2",
+          "relation_types": [
+            "DEVICE"
+          ],
+          "historical": true
+        },
+        {
+          "neighbour_reference": "DEMO-TXN-001-NEIGHBOUR-3",
+          "relation_types": [
+            "DEVICE"
+          ],
+          "historical": true
+        }
+      ],
+      "finding": "Synthetic example of shared constructed fingerprints. Relationships do not establish common ownership or fraud."
+    },
+    "rag_retrieval_result": {
+      "retrieved_sources": [
+        {
+          "source": "Synthetic knowledge example",
+          "relevance": "Illustrative",
+          "content": "Shared attributes should be assessed alongside independent evidence."
+        }
+      ],
+      "note": "Synthetic demonstration content; not a live retrieval result."
+    },
+    "audit_trail": [
+      "Synthetic risk assessment example created.",
+      "Synthetic graph relationships displayed.",
+      "Human review remains required."
+    ]
+  },
+  {
+    "case_id": "DEMO-CASE-002",
+    "demo_only": true,
+    "final_report": {
+      "risk_level": "Medium",
+      "summary": "Synthetic demonstration case; not a real transaction investigation.",
+      "recommended_action": "Prioritise for human review",
+      "human_review_required": true,
+      "fraud_confirmed": false
+    },
+    "risk_assessment_result": {
+      "risk_level": "Medium",
+      "illustrative_risk_score": 0.64,
+      "assessment_note": "Illustrative synthetic value; not a model prediction."
+    },
+    "graph_investigation_result": {
+      "case_id": "DEMO-CASE-002",
+      "target_transaction": "DEMO-TXN-002",
+      "graph_summary": {
+        "indexed_historical_neighbours": 5,
+        "matched_historical_neighbours": 2,
+        "relationship_counts": {
+          "CARD": 1,
+          "DEVICE": 1,
+          "ADDRESS": 0
+        },
+        "connected_entity_types": [
+          "CARD",
+          "DEVICE"
+        ],
+        "multi_entity_neighbours": 0,
+        "temporal_validation_passed": true
+      },
+      "historical_neighbours": [
+        {
+          "neighbour_reference": "DEMO-TXN-002-NEIGHBOUR-1",
+          "relation_types": [
+            "CARD"
+          ],
+          "historical": true
+        },
+        {
+          "neighbour_reference": "DEMO-TXN-002-NEIGHBOUR-2",
+          "relation_types": [
+            "DEVICE"
+          ],
+          "historical": true
+        }
+      ],
+      "finding": "Synthetic example of shared constructed fingerprints. Relationships do not establish common ownership or fraud."
+    },
+    "rag_retrieval_result": {
+      "retrieved_sources": [
+        {
+          "source": "Synthetic knowledge example",
+          "relevance": "Illustrative",
+          "content": "Shared attributes should be assessed alongside independent evidence."
+        }
+      ],
+      "note": "Synthetic demonstration content; not a live retrieval result."
+    },
+    "audit_trail": [
+      "Synthetic risk assessment example created.",
+      "Synthetic graph relationships displayed.",
+      "Human review remains required."
+    ]
+  },
+  {
+    "case_id": "DEMO-CASE-003",
+    "demo_only": true,
+    "final_report": {
+      "risk_level": "High",
+      "summary": "Synthetic demonstration case; not a real transaction investigation.",
+      "recommended_action": "Prioritise for human review",
+      "human_review_required": true,
+      "fraud_confirmed": false
+    },
+    "risk_assessment_result": {
+      "risk_level": "High",
+      "illustrative_risk_score": 0.87,
+      "assessment_note": "Illustrative synthetic value; not a model prediction."
+    },
+    "graph_investigation_result": {
+      "case_id": "DEMO-CASE-003",
+      "target_transaction": "DEMO-TXN-003",
+      "graph_summary": {
+        "indexed_historical_neighbours": 8,
+        "matched_historical_neighbours": 4,
+        "relationship_counts": {
+          "CARD": 2,
+          "DEVICE": 1,
+          "ADDRESS": 1
+        },
+        "connected_entity_types": [
+          "CARD",
+          "DEVICE",
+          "ADDRESS"
+        ],
+        "multi_entity_neighbours": 2,
+        "temporal_validation_passed": true
+      },
+      "historical_neighbours": [
+        {
+          "neighbour_reference": "DEMO-TXN-003-NEIGHBOUR-1",
+          "relation_types": [
+            "CARD"
+          ],
+          "historical": true
+        },
+        {
+          "neighbour_reference": "DEMO-TXN-003-NEIGHBOUR-2",
+          "relation_types": [
+            "CARD"
+          ],
+          "historical": true
+        },
+        {
+          "neighbour_reference": "DEMO-TXN-003-NEIGHBOUR-3",
+          "relation_types": [
+            "DEVICE"
+          ],
+          "historical": true
+        },
+        {
+          "neighbour_reference": "DEMO-TXN-003-NEIGHBOUR-4",
+          "relation_types": [
+            "ADDRESS"
+          ],
+          "historical": true
+        }
+      ],
+      "finding": "Synthetic example of shared constructed fingerprints. Relationships do not establish common ownership or fraud."
+    },
+    "rag_retrieval_result": {
+      "retrieved_sources": [
+        {
+          "source": "Synthetic knowledge example",
+          "relevance": "Illustrative",
+          "content": "Shared attributes should be assessed alongside independent evidence."
+        }
+      ],
+      "note": "Synthetic demonstration content; not a live retrieval result."
+    },
+    "audit_trail": [
+      "Synthetic risk assessment example created.",
+      "Synthetic graph relationships displayed.",
+      "Human review remains required."
+    ]
+  },
+  {
+    "case_id": "DEMO-CASE-004",
+    "demo_only": true,
+    "final_report": {
+      "risk_level": "Low",
+      "summary": "Synthetic demonstration case; not a real transaction investigation.",
+      "recommended_action": "Prioritise for human review",
+      "human_review_required": true,
+      "fraud_confirmed": false
+    },
+    "risk_assessment_result": {
+      "risk_level": "Low",
+      "illustrative_risk_score": 0.22,
+      "assessment_note": "Illustrative synthetic value; not a model prediction."
+    },
+    "graph_investigation_result": {
+      "case_id": "DEMO-CASE-004",
+      "target_transaction": "DEMO-TXN-004",
+      "graph_summary": {
+        "indexed_historical_neighbours": 4,
+        "matched_historical_neighbours": 1,
+        "relationship_counts": {
+          "CARD": 0,
+          "DEVICE": 1,
+          "ADDRESS": 0
+        },
+        "connected_entity_types": [
+          "DEVICE"
+        ],
+        "multi_entity_neighbours": 0,
+        "temporal_validation_passed": true
+      },
+      "historical_neighbours": [
+        {
+          "neighbour_reference": "DEMO-TXN-004-NEIGHBOUR-1",
+          "relation_types": [
+            "DEVICE"
+          ],
+          "historical": true
+        }
+      ],
+      "finding": "Synthetic example of shared constructed fingerprints. Relationships do not establish common ownership or fraud."
+    },
+    "rag_retrieval_result": {
+      "retrieved_sources": [
+        {
+          "source": "Synthetic knowledge example",
+          "relevance": "Illustrative",
+          "content": "Shared attributes should be assessed alongside independent evidence."
+        }
+      ],
+      "note": "Synthetic demonstration content; not a live retrieval result."
+    },
+    "audit_trail": [
+      "Synthetic risk assessment example created.",
+      "Synthetic graph relationships displayed.",
+      "Human review remains required."
+    ]
+  }
+]

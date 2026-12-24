@@ -1,0 +1,5 @@
+Transaction reference,Illustrative risk score,Illustrative risk tier,Record type
+DEMO-TXN-001,0.91,High,Synthetic demonstration
+DEMO-TXN-002,0.64,Medium,Synthetic demonstration
+DEMO-TXN-003,0.87,High,Synthetic demonstration
+DEMO-TXN-004,0.22,Low,Synthetic demonstration
