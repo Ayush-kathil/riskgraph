@@ -316,4 +316,7 @@ These are recorded Kaggle workspace results, not external reproduction, producti
 4. Reimers & Gurevych (2019), [Sentence-BERT](https://aclanthology.org/D19-1410/), EMNLP-IJCNLP.
 5. [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) · [FastAPI](https://fastapi.tiangolo.com/) · [Streamlit](https://docs.streamlit.io/).
 
-<div align="center">**RISKGRAPH — Research prototype for fraud-risk scoring and evidence-oriented investigation**</div>
+<div align="center">
+  Developed by <a href="https://ayushgupta3.vercel.app/">Ayush Gupta</a>
+</div>
+
