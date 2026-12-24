@@ -23,7 +23,7 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CASE_DIR = BASE_DIR / "RiskGraph_Cases"
+CASE_DIR = BASE_DIR / "artifacts" / "cases"
 
 
 # ============================================================
