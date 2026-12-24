@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+streamlit
+pandas
+numpy
+scikit-learn
+lightgbm
+torch
+joblib
+plotly
+sentence-transformers
+langgraph
+google-genai
+opentelemetry-api
+opentelemetry-sdk
+pydantic
