@@ -1,0 +1,6 @@
+test,passed,detail
+Dashboard HTTP response,True,200
+Dashboard backend availability,True,200
+Dashboard API configuration,True,http://127.0.0.1:8010
+Streamlit AppTest initial render,True,0 exceptions
+Dashboard initial navigation discovery,True,UI inspected; custom routing may be present.

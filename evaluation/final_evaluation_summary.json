@@ -1,0 +1,18 @@
+{
+    "project": "RiskGraph",
+    "evaluation_status": "Completed",
+    "evaluation_type": "Chronological holdout",
+    "test_transactions": 88581,
+    "actual_fraud": 3083,
+    "fraud_prevalence_percent": 3.480430340592226,
+    "validation_selected_threshold": 0.1473770378229388,
+    "best_pr_auc_model": "Hybrid",
+    "hybrid_roc_auc": 0.9026781953241124,
+    "hybrid_pr_auc": 0.5518303446729206,
+    "hybrid_f1": 0.5424037935436805,
+    "lightgbm_f1": 0.5419281232173417,
+    "hybrid_f1_improvement": 0.00047567032633877293,
+    "human_review_required": true,
+    "fraud_confirmation_enabled": false,
+    "production_certified": false
+}

@@ -1,0 +1,8 @@
+test,passed,details
+Fresh-process FastAPI startup,True,200
+Fresh process: model information,True,200
+Fresh process: case registry,True,5
+Fresh process: hybrid prediction,True,200
+Fresh process: human-review safeguard,True,
+Fresh process: full agent investigation,True,200
+Fresh process: investigation safeguards,True,

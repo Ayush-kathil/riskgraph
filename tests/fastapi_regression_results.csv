@@ -1,0 +1,11 @@
+test,passed,detail
+GET /health,True,200
+GET /model-info,True,200
+GET /cases,True,5
+POST /predict,True,200
+Prediction safeguard,True,
+Invalid node rejected,True,422
+POST /investigate,True,200
+Investigation safeguard,True,
+GET /reports/{case_id},True,200
+Unknown case rejected,True,404

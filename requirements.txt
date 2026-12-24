@@ -10,7 +10,5 @@ joblib
 plotly
 sentence-transformers
 langgraph
-google-genai
-opentelemetry-api
-opentelemetry-sdk
 pydantic
+requests

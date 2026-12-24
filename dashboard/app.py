@@ -7,6 +7,9 @@ import textwrap
 
 from pathlib import Path
 
+import os
+import requests
+
 
 # ============================================================
 # CONFIGURATION
@@ -20,7 +23,91 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CASE_DIR = BASE_DIR / "RiskGraph_Cases"
+CASE_DIR = BASE_DIR / "artifacts" / "cases"
+
+
+# ============================================================
+# RISKGRAPH_LIVE_API_INTEGRATION_77D
+# FASTAPI CLIENT
+# ============================================================
+
+API_BASE_URL = os.getenv(
+    "RISKGRAPH_API_URL",
+    "http://127.0.0.1:8000"
+).rstrip("/")
+
+
+def api_request_json(method, endpoint, payload=None, timeout=30):
+
+    url = f"{API_BASE_URL}{endpoint}"
+
+    try:
+
+        response = requests.request(
+            method=method.upper(),
+            url=url,
+            json=payload,
+            timeout=timeout
+        )
+
+        try:
+            data = response.json()
+        except Exception:
+            data = {
+                "response_text": response.text[:3000]
+            }
+
+        if not response.ok:
+            return None, (
+                f"HTTP {response.status_code}: "
+                f"{data}"
+            )
+
+        return data, None
+
+    except requests.exceptions.ConnectionError:
+
+        return None, (
+            "Cannot connect to RiskGraph FastAPI. "
+            f"Check that the backend is running at {API_BASE_URL}."
+        )
+
+    except requests.exceptions.Timeout:
+
+        return None, "RiskGraph API request timed out."
+
+    except Exception as exc:
+
+        return None, str(exc)
+
+
+def api_get_json(endpoint, timeout=20):
+
+    return api_request_json(
+        "GET",
+        endpoint,
+        timeout=timeout
+    )
+
+
+def api_post_json(endpoint, payload, timeout=60):
+
+    return api_request_json(
+        "POST",
+        endpoint,
+        payload=payload,
+        timeout=timeout
+    )
+
+
+def api_probability(value):
+
+    try:
+        return f"{float(value):.6f}"
+    except (TypeError, ValueError):
+        return "N/A"
+
+
 
 
 # ============================================================
@@ -1158,9 +1245,7 @@ def render_table(data, **kwargs):
         return
 
     # Preserve the layout options used by the original tables.
-    use_container_width = kwargs.get(
-        "use_container_width", True
-    )
+    width = kwargs.get("width", "stretch")
 
     hide_index = kwargs.get(
         "hide_index", True
@@ -1213,15 +1298,25 @@ def render_table(data, **kwargs):
         ])
     )
 
-    # Blue-violet-teal gradient for numeric columns.
-    if numeric_columns:
+    # Blue-violet-teal gradient for valid numeric columns.
+    # Skip columns containing only NaN values to prevent Styler warnings.
+    valid_numeric_columns = [
+        column
+        for column in numeric_columns
+        if data[column].notna().any()
+    ]
+
+    if valid_numeric_columns:
 
         styled = styled.background_gradient(
             cmap="PuBuGn",
-            subset=numeric_columns,
+            subset=valid_numeric_columns,
             low=0.15,
             high=0.65
         )
+
+    # Preserve numeric formatting, including NaN display.
+    if numeric_columns:
 
         styled = styled.format(
             precision=5,
@@ -1295,7 +1390,7 @@ def render_table(data, **kwargs):
 
     st.dataframe(
         styled,
-        use_container_width=use_container_width
+        width=width
     )
 
 
@@ -1496,7 +1591,7 @@ with st.sidebar:
                 f"{number:02d}     {NAV_LABELS[name]}",
                 key=f"island_{name.replace(' ', '_')}",
                 type="primary" if active else "secondary",
-                use_container_width=True
+                width="stretch"
             ):
 
                 st.session_state.active_page = name
@@ -1555,6 +1650,34 @@ st.markdown(
 # ============================================================
 # OVERVIEW
 # ============================================================
+
+
+# ============================================================
+# SAFE DATAFRAME STYLING — CELL 78B
+# ============================================================
+
+def riskgraph_safe_style(data):
+
+    styled = data.style
+
+    numeric_columns = data.select_dtypes(
+        include="number"
+    ).columns.tolist()
+
+    valid_numeric_columns = [
+        column
+        for column in numeric_columns
+        if data[column].notna().any()
+    ]
+
+    if valid_numeric_columns:
+
+        styled = styled.background_gradient(
+            subset=valid_numeric_columns
+        )
+
+    return styled
+
 
 if page == "Overview":
 
@@ -1641,7 +1764,7 @@ if page == "Overview":
 
         st.plotly_chart(
             chart_style(fig),
-            use_container_width=True
+            width="stretch"
         )
 
     with insight_col:
@@ -1705,7 +1828,7 @@ if page == "Overview":
 
         render_table(
             pd.DataFrame(rows),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -1722,7 +1845,7 @@ if page == "Overview":
 
         if st.button(
             "View model performance",
-            use_container_width=True
+            width="stretch"
         ):
 
             st.session_state.active_page = "Model Performance"
@@ -1732,7 +1855,7 @@ if page == "Overview":
 
         if st.button(
             "Open investigations",
-            use_container_width=True
+            width="stretch"
         ):
 
             st.session_state.active_page = "Investigation Centre"
@@ -1742,7 +1865,7 @@ if page == "Overview":
 
         if st.button(
             "View reports",
-            use_container_width=True
+            width="stretch"
         ):
 
             st.session_state.active_page = "Investigation Reports"
@@ -1753,7 +1876,72 @@ if page == "Overview":
 # MODEL PERFORMANCE
 # ============================================================
 
+
 elif page == "Model Performance":
+
+    # Live model registry from FastAPI
+    live_model_info, live_model_error = api_get_json(
+        "/model-info"
+    )
+
+    heading(
+        "Live backend model registry",
+        "Model configuration retrieved from the RiskGraph API."
+    )
+
+    if live_model_info:
+
+        live_models = live_model_info.get("models", {})
+
+        m1, m2, m3 = st.columns(3)
+
+        model_specs = [
+            ("LightGBM", m1),
+            ("Temporal_GraphSAGE", m2),
+            ("Hybrid_Model", m3)
+        ]
+
+        for model_name, col in model_specs:
+
+            details = live_models.get(model_name, {})
+
+            with col:
+
+                metric_card(
+                    model_name.replace("_", " "),
+                    api_probability(details.get("roc_auc")),
+                    "Live API ROC-AUC"
+                )
+
+                st.caption(
+                    "PR-AUC: "
+                    + api_probability(details.get("pr_auc"))
+                )
+
+        st.caption(
+            "Model registry connected: "
+            + str(live_model_info.get("project", "RiskGraph"))
+        )
+
+        architecture = live_model_info.get(
+            "graphsage_architecture", {}
+        )
+
+        if architecture:
+            with st.expander("GraphSAGE architecture from API"):
+                st.json(architecture)
+
+    else:
+
+        st.warning(
+            "Live model registry unavailable. "
+            "The saved model-performance information remains available."
+        )
+
+        if live_model_error:
+            st.caption(live_model_error)
+
+
 
     df = pd.DataFrame({
         "Model": [
@@ -1795,7 +1983,7 @@ elif page == "Model Performance":
 
     render_table(
         df,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         column_config={
             col: st.column_config.NumberColumn(
@@ -1834,7 +2022,7 @@ elif page == "Model Performance":
 
     st.plotly_chart(
         chart_style(fig, 320),
-        use_container_width=True
+        width="stretch"
     )
 
     heading(
@@ -1846,7 +2034,7 @@ elif page == "Model Performance":
 
         render_table(
             component_scorecard,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -1900,7 +2088,7 @@ elif page == "Transaction Explorer":
 
     render_table(
         filtered,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -1940,11 +2128,125 @@ elif page == "Transaction Explorer":
             mime="text/csv"
         )
 
-    st.info(
-        "The current explorer displays selected existing predictions. "
-        "Live hybrid inference for new transactions is a separate "
-        "integration milestone."
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    heading(
+        "Live hybrid inference",
+        "Run the trained LightGBM + Temporal GraphSAGE ensemble "
+        "through the RiskGraph API."
     )
+
+    node_input = st.number_input(
+        "Transaction node ID",
+        min_value=501959,
+        max_value=590539,
+        value=553439,
+        step=1,
+        key="riskgraph_live_node_input"
+    )
+
+    if st.button(
+        "Run live prediction",
+        key="riskgraph_run_live_prediction"
+    ):
+
+        with st.spinner("Running hybrid inference..."):
+
+            prediction, prediction_error = api_post_json(
+                "/predict",
+                {"node_id": int(node_input)}
+            )
+
+        if prediction_error:
+
+            st.error(prediction_error)
+
+        elif prediction:
+
+            st.session_state[
+                "riskgraph_live_prediction_result"
+            ] = prediction
+
+    live_prediction = st.session_state.get(
+        "riskgraph_live_prediction_result"
+    )
+
+    if (
+        isinstance(live_prediction, dict)
+        and live_prediction.get("node_id") == int(node_input)
+    ):
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        p1, p2, p3 = st.columns(3)
+
+        with p1:
+            metric_card(
+                "Hybrid probability",
+                api_probability(
+                    live_prediction.get("hybrid_probability")
+                ),
+                "Live ensemble risk estimate"
+            )
+
+        with p2:
+            metric_card(
+                "LightGBM probability",
+                api_probability(
+                    live_prediction.get("lightgbm_probability")
+                ),
+                "Gradient boosting model"
+            )
+
+        with p3:
+            metric_card(
+                "GraphSAGE probability",
+                api_probability(
+                    live_prediction.get("graphsage_probability")
+                ),
+                "Temporal graph model"
+            )
+
+        risk_level = live_prediction.get(
+            "risk_level", "Unknown"
+        )
+
+        alert_status = live_prediction.get(
+            "alert_status", "Unknown"
+        )
+
+        st.markdown(
+            f"**Risk level:** {risk_level} "
+            f"&nbsp;&nbsp; | &nbsp;&nbsp; "
+            f"**Alert:** {alert_status}"
+            ,
+            unsafe_allow_html=True
+        )
+
+        st.caption(
+            "Threshold: "
+            + api_probability(
+                live_prediction.get("hybrid_threshold")
+            )
+            + " | Human review required: "
+            + str(
+                live_prediction.get(
+                    "human_review_required", False
+                )
+            )
+        )
+
+        st.warning(
+            live_prediction.get(
+                "disclaimer",
+                "Model-generated risk estimate. "
+                "A prediction is not confirmation of fraud."
+            )
+        )
+
+        with st.expander("Prediction response details"):
+            st.json(live_prediction)
+
 
 
 # ============================================================
@@ -2015,7 +2317,7 @@ elif page == "Investigation Centre":
 
         render_table(
             filtered,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -2030,6 +2332,65 @@ elif page == "Investigation Centre":
                 x for x in investigation_results
                 if get_case_id(x) == selected_id
             )
+
+            st.markdown("<br>", unsafe_allow_html=True)
+
+            heading(
+                "Live investigation workflow",
+                "Execute the RiskGraph LangGraph workflow "
+                "using the FastAPI backend."
+            )
+
+            if st.button(
+                "Run live investigation",
+                key="riskgraph_live_investigate"
+            ):
+
+                with st.spinner(
+                    "Executing risk assessment, graph investigation "
+                    "and knowledge retrieval..."
+                ):
+
+                    live_result, live_error = api_post_json(
+                        "/investigate",
+                        {"case_id": selected_id},
+                        timeout=90
+                    )
+
+                if live_error:
+
+                    st.error(live_error)
+
+                elif live_result is not None:
+
+                    st.session_state[
+                        "riskgraph_live_investigation_result"
+                    ] = {
+                        "case_id": selected_id,
+                        "result": live_result
+                    }
+
+            saved_live_result = st.session_state.get(
+                "riskgraph_live_investigation_result"
+            )
+
+            if (
+                isinstance(saved_live_result, dict)
+                and saved_live_result.get("case_id") == selected_id
+            ):
+
+                st.success(
+                    "Live investigation response received."
+                )
+
+                with st.expander(
+                    "Live LangGraph investigation response",
+                    expanded=True
+                ):
+
+                    st.json(
+                        saved_live_result.get("result", {})
+                    )
 
             tabs = st.tabs([
                 "Risk Assessment",
@@ -2097,7 +2458,7 @@ elif page == "Graph Intelligence":
 
         render_table(
             graph_summary,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -2126,7 +2487,7 @@ elif page == "Graph Intelligence":
 
             st.plotly_chart(
                 chart_style(fig),
-                use_container_width=True
+                width="stretch"
             )
 
     else:
@@ -2155,6 +2516,54 @@ elif page == "Graph Intelligence":
                 "graph_investigation_result", {}
             )
         )
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        if st.button(
+            "Refresh graph evidence through API",
+            key="riskgraph_live_graph_refresh"
+        ):
+
+            with st.spinner(
+                "Refreshing graph and RAG investigation..."
+            ):
+
+                graph_live_result, graph_live_error = api_post_json(
+                    "/investigate",
+                    {"case_id": selected},
+                    timeout=90
+                )
+
+            if graph_live_error:
+
+                st.error(graph_live_error)
+
+            elif graph_live_result is not None:
+
+                st.session_state[
+                    "riskgraph_live_graph_result"
+                ] = {
+                    "case_id": selected,
+                    "result": graph_live_result
+                }
+
+        graph_saved = st.session_state.get(
+            "riskgraph_live_graph_result"
+        )
+
+        if (
+            isinstance(graph_saved, dict)
+            and graph_saved.get("case_id") == selected
+        ):
+
+            with st.expander(
+                "Live graph investigation response",
+                expanded=True
+            ):
+
+                st.json(
+                    graph_saved.get("result", {})
+                )
 
     st.warning(
         "Shared fingerprints indicate constructed relationships, "
@@ -2206,6 +2615,68 @@ elif page == "Investigation Reports":
 
         st.json(report)
 
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        if st.button(
+            "Fetch saved report from FastAPI",
+            key="riskgraph_fetch_live_report"
+        ):
+
+            with st.spinner("Retrieving saved Gemini report..."):
+
+                live_report, live_report_error = api_get_json(
+                    f"/reports/{selected}"
+                )
+
+            if live_report_error:
+
+                st.error(live_report_error)
+
+            elif live_report is not None:
+
+                st.session_state[
+                    "riskgraph_live_report_result"
+                ] = {
+                    "case_id": selected,
+                    "result": live_report
+                }
+
+        report_from_api = st.session_state.get(
+            "riskgraph_live_report_result"
+        )
+
+        if (
+            isinstance(report_from_api, dict)
+            and report_from_api.get("case_id") == selected
+        ):
+
+            live_report_data = report_from_api.get(
+                "result", {}
+            )
+
+            st.success(
+                "Saved report successfully retrieved from FastAPI."
+            )
+
+            st.caption(
+                "Provider: "
+                + str(live_report_data.get("provider", "N/A"))
+                + " | Model: "
+                + str(live_report_data.get("model", "N/A"))
+            )
+
+            with st.expander(
+                "Live API report response",
+                expanded=True
+            ):
+
+                st.json(
+                    live_report_data.get(
+                        "report",
+                        live_report_data
+                    )
+                )
+
         st.download_button(
             "Download report",
             data=json.dumps(
@@ -2228,7 +2699,7 @@ elif page == "Investigation Reports":
 
         render_table(
             gemini_summary,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
