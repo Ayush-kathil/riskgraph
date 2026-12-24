@@ -12,3 +12,4 @@ sentence-transformers
 langgraph
 pydantic
 requests
+matplotlib
